@@ -17,7 +17,7 @@ private:
     vector<int> freeProfit;
     vector<int> holdProfit;
 
-    void init(vector<int> &prices, int fee) {
+    void init(const vector<int> &prices, int fee) {
         this->prices = prices;
         this->fee = fee;
 

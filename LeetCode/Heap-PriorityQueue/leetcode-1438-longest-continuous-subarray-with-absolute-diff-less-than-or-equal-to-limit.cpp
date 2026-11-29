@@ -13,7 +13,7 @@ class Solution {
    public:
     friend class SolutionTest;
 
-    int longestSubarray(vector<int>& nums, int limit) {
+    int longestSubarray(const vector<int>& nums, int limit) {
         int len = nums.size();
         if (len <= 1) {
             return len;
