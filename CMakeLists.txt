@@ -1276,4 +1276,5 @@ add_executable(dsa_in_cpp
         LeetCode/Contest/biweekly-contest-196/assign-umbrella-on-rainy-days.cpp
         LeetCode/Contest/biweekly-contest-196/minimum-range-after-sum-operations.cpp
         LeetCode/DoAsDirected/leetcode-3360-stone-removal-game.cpp
-        "LeetCode/Heap-PriorityQueue/(incomplete)-leetcode-1438-longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit_reattempt-1.cpp")
+        "LeetCode/Heap-PriorityQueue/(incomplete)-leetcode-1438-longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit_reattempt-1.cpp"
+        LeetCode/Contest/weekly-contest-530/wc-530-find-the-mirror-exception.cpp)
