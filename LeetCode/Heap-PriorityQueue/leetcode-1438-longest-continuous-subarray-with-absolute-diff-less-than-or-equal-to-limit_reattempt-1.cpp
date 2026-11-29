@@ -1,6 +1,8 @@
 // LeetCode-1438: https://leetcode.com/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit
 // Companies: [Google][Infosys][Amazon][PhonePe][MongoDB][Uber][Capital One][Microsoft][Meta][Visa][Salesforce][Yandex]
 
+// coded after seeing LeetCode editorial
+
 #include <cassert>
 #include <vector>
 #include <queue>
