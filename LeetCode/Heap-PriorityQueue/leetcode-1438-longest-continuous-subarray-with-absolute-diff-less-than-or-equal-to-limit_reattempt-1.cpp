@@ -1,5 +1,5 @@
 // LeetCode-1438: https://leetcode.com/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit
-// incomplete
+// Companies: [Google][Infosys][Amazon][PhonePe][MongoDB][Uber][Capital One][Microsoft][Meta][Visa][Salesforce][Yandex]
 
 #include <cassert>
 #include <vector>
