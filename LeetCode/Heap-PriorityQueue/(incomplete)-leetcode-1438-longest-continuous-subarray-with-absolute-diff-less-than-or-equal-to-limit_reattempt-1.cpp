@@ -1,6 +1,7 @@
 // LeetCode-1438: https://leetcode.com/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit
 // incomplete
 
+#include <cassert>
 #include <vector>
 #include <queue>
 #include <utility>
@@ -21,14 +22,24 @@ private:
         this->limit = limit;
         this->vec = nums;
         this->len = nums.size();
+
+        // clear both heaps
+        while (!maxHeap.empty()) maxHeap.pop();
+        while (!minHeap.empty()) minHeap.pop();
     }
 
     // ------- helpers -------
 
-    bool isLimitNotBreached() const {
-        bool heapsEmpty = minHeap.empty() || maxHeap.empty();
-        bool _isLimitNotBreached = !heapsEmpty && ((maxHeap.top().first - minHeap.top().first) <= limit);
-        return heapsEmpty || _isLimitNotBreached;
+    bool isLimitNotBreachedDuringWindowExpansion() const {
+        bool _isLimitNotBreached = (maxHeap.top().first - minHeap.top().first) <= limit;
+        return _isLimitNotBreached;
+    }
+
+    bool areHeapsEmpty() const { return minHeap.empty() || maxHeap.empty(); }
+
+    bool isLimitBreachedDuringWindowShrinking() const {
+        bool _isLimitBreached = (maxHeap.top().first - minHeap.top().first) > limit;
+        return _isLimitBreached;
     }
 
     // ------- heap popping utils -------
@@ -48,8 +59,11 @@ private:
     // ------- sliding window utils -------
 
     int expandWindowTillLimitNotBreached(int iHi) {
-        while ((iHi < (len - 1)) && isLimitNotBreached()) {
+        while ((iHi < len) && (areHeapsEmpty() || isLimitNotBreachedDuringWindowExpansion())) {
             iHi++;
+            if (iHi >= len) {
+                break;
+            }
 
             int incomingVal = vec[iHi];
             auto mPair = make_pair(incomingVal, iHi);
@@ -62,7 +76,7 @@ private:
     }
 
     int shrinkWindowTillLimitBreached(int iLo, int iHi) {
-        while ((iLo < iHi) && !isLimitNotBreached()) {
+        while ((iLo < iHi) && (!areHeapsEmpty() && isLimitBreachedDuringWindowShrinking())) {
             int outgoingVal = vec[iLo];
             iLo++;
 
@@ -74,6 +88,8 @@ private:
     }
 
 public:
+    friend class SolutionTest;
+
     int longestSubarray(const vector<int>& nums, int limit) {
         init(nums, limit);
         if (len <= 1) {
@@ -90,7 +106,8 @@ public:
 
             int iHiNew = expandWindowTillLimitNotBreached(iHi);
             if (iHi < iHiNew) {
-                int crrSubArrLen = (iHiNew == (len - 1)) ? (iHiNew - iLo + 1) : (iHiNew - iLo);
+                iHiNew = min(iHiNew, len);
+                int crrSubArrLen = iHiNew - iLo;
                 longestSubArrLen = max(longestSubArrLen, crrSubArrLen);
 
                 iHi = iHiNew;
@@ -107,3 +124,39 @@ public:
         return longestSubArrLen;
     }
 };
+
+class SolutionTest {
+public:
+    void testLongestSubarray() {
+        Solution soln = Solution();
+        vector <int> numsIn;
+        int limitIn;
+        int outExpected, outComputed;
+
+        numsIn = {8, 2, 4, 7};
+        limitIn = 4;
+        outExpected = 2;
+        outComputed = soln.longestSubarray(numsIn, limitIn);
+        assert(outExpected == outComputed);
+
+        numsIn = {10,1,2,4,7,2};
+        limitIn = 5;
+        outExpected = 4;
+        outComputed = soln.longestSubarray(numsIn, limitIn);
+        assert(outExpected == outComputed);
+
+        numsIn = {4,2,2,2,4,4,2,2};
+        limitIn = 0;
+        outExpected = 3;
+        outComputed = soln.longestSubarray(numsIn, limitIn);
+        assert(outExpected == outComputed);
+    }
+};
+
+int main() {
+    SolutionTest solnTest = SolutionTest();
+
+    solnTest.testLongestSubarray();
+
+    return 0;
+}
