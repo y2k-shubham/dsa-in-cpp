@@ -50,6 +50,7 @@ If `lldb` stops at `main` and prints a file:line, debugging works.
 | `duplicate symbol '_main'` on Run | An old single-target `CMakeLists.txt` is in use | Restore the glob-based `CMakeLists.txt` from `main`, then Reload CMake Project |
 | Gutter run icon builds the wrong thing or an old `dsa_in_cpp` config appears | Stale run configuration or `cmake-build-debug` cache | Delete the old run configuration, then Tools -> CMake -> Reset Cache and Reload Project |
 | `'bits/stdc++.h' file not found` | Shim missing from the include path | Ensure `.cmake-shims/bits/stdc++.h` exists and `include_directories(${CMAKE_SOURCE_DIR}/.cmake-shims)` is in `CMakeLists.txt` |
+| Every target fails with `duplicate symbol '_main'` right after creating a file in CLion, and `git diff CMakeLists.txt` shows the new file appended inside `add_executable(...)` | CLion's New File dialog had **Add to targets** checked, so it edited `CMakeLists.txt` and added the file to every per-file target | `git checkout -- CMakeLists.txt`, then Reload CMake Project. Uncheck **Add to targets** when creating files (CLion remembers it), or use New -> File in Project view |
 | New file has no run icon | CMake not reloaded (glob runs at configure) | Reload CMake Project, or build once so `CONFIGURE_DEPENDS` re-globs |
 | Only one file fails to compile | Old or incomplete solution (a few predate C++20 or use non-portable code) | Fix that file. Other targets are independent |
 | Breakpoints never hit | Build type is not Debug, or the stale binary is running | Set the profile to Debug, then rebuild the single target |
@@ -61,5 +62,6 @@ If `lldb` stops at `main` and prints a file:line, debugging works.
 - Do not edit `.idea/` or `cmake-build-*/` (both git-ignored).
 - Do not add `add_executable(...)` entries per file. The glob does it.
 - When adding a new problem, create only the `.cpp` file. No CMake change is needed.
+- If `CMakeLists.txt` shows up modified after a file was created in CLion, revert it (`git checkout -- CMakeLists.txt`). CLion's "Add to targets" option edits it and breaks every target.
 - To check a change to `CMakeLists.txt`, configure into a scratch dir outside the repo (see "Verify from the shell"). Confirm the configure succeeds and one real target builds and hits a breakpoint in lldb.
 - On macOS `timeout` does not exist. Use `perl -e 'alarm 30; exec @ARGV' <cmd>` to bound a command.
