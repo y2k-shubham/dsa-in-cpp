@@ -1,191 +1,124 @@
 // LeetCode-1696: https://leetcode.com/problems/jump-game-vi/
-// gives SEGFAULT on LC; otherwise basic test-cases are passing
+// Companies: [Microsoft][Google][Meta][Bloomberg][Visa][AQR Capital Management]
 
-#include <cstdio>
-#include <string>
-#include <unordered_map>
-#include <utility>
-#include <set>
-#include <vector>
-#include <queue>
 #include <cassert>
-#include <list>
-#include <cstdio>
-#include <iostream>
+#include <vector>
+#include <deque>
 
 using namespace std;
 
 class Solution {
 private:
-    void showSet(set<pair<int, int>>& mSet, string name) {
-        printf("%s set is:-\n", name.c_str());
-        for (auto& p: mSet) {
-            printf("(%d, %d) ", p.first, p.second);
+    vector <int> nums;
+    deque<pair <int, int>> maxResultsInWindowDeque;
+    int n;
+    int k;
+    vector <int> maxResults;
+
+    void init(vector<int>& nums, int k) {
+        this->nums = nums;
+        n = nums.size();
+        maxResultsInWindowDeque.clear();
+        this->k = k;
+
+        maxResults = vector<int>(n, INT_MIN);
+        // store result for index 0
+        maxResults[0] = nums[0];
+        maxResultsInWindowDeque.push_back({maxResults[0], 0});
+        if (n >= 2) {
+            maxResults[1] = nums[0] + nums[1];
+            if (maxResults[1] > maxResults[0]) {
+                // IMPORTANT : if we miss preserving this invariant, we get failures for very extreme test cases
+                maxResultsInWindowDeque.pop_front();
+            }
+            maxResultsInWindowDeque.push_back({maxResults[1], 1});
         }
-        printf("\n");
     }
 
-    pair<set<pair<int, int> >, queue<pair<int, int> > > createKWindowMaxScoresSet(vector<int>& vec, int k) {
-        int len = vec.size();
+    void popOldResults(int newResultIdx) {
+        bool b1 = !maxResultsInWindowDeque.empty();
+        bool b2 = (maxResultsInWindowDeque.front().second < max(0, newResultIdx - k));
+        // printf("!maxResultsInWindowDeque.empty() = %s\n", b1 ? "true" : "false");
+        // printf("(maxResultsInWindowDeque.front().second=%d < max(0, newResultIdx=%d - k=%d)=%d) = %s\n", maxResultsInWindowDeque.front().second, newResultIdx, k, (newResultIdx - k), b2 ? "true" : "false");
 
-        set<pair<int, int> > kWindowMaxScoresSet;
-        queue<pair<int, int> > kWindowMaxScoresQue;
-        kWindowMaxScoresSet.insert({-vec[0], 0});
-        kWindowMaxScoresQue.push({-vec[0], 0});
-
-        for (int i = 1; i < k; i++) {
-            pair<int, int> maxPrecedingScore = *(kWindowMaxScoresSet.begin());
-
-            int maxCrrScore = (-maxPrecedingScore.first) + vec[i];
-            kWindowMaxScoresSet.insert({-maxCrrScore, i});
-            kWindowMaxScoresQue.push({-maxCrrScore, i});
+        while (!maxResultsInWindowDeque.empty()
+            && (maxResultsInWindowDeque.front().second < max(0, newResultIdx - k))) {
+            pair <int, int> outgoingResult = maxResultsInWindowDeque.front();
+            // printf("for newResultIdx=%d, outgoingResult=(%d, %d), idxDiff=%d\n", newResultIdx, outgoingResult.first, outgoingResult.second, (newResultIdx - outgoingResult.second));
+            maxResultsInWindowDeque.pop_front();
         }
-
-        return {kWindowMaxScoresSet, kWindowMaxScoresQue};
     }
 
-    int findMaxEndScore(
-            vector<int>& vec, int k,
-            set<pair<int, int> >& kWindowMaxScoresSet,
-            queue<pair<int, int> >& kWindowMaxScoresQue
-    ) {
-        int lastCrrScore = 0;
-        for (int i = k; i < vec.size(); i++) {
-            pair<int, int> maxPrecedingScore = *(kWindowMaxScoresSet.begin());
+    int calculateMaxResult(int idx) {
+        // remove the oldest results from front to account for window advancing
+        popOldResults(idx);
 
-            int maxCrrScore = (-maxPrecedingScore.first) + vec[i];
-            lastCrrScore = maxCrrScore;
+        // calculate max-result for index idx
+        int maxResultOfSourceCell = maxResultsInWindowDeque.empty() ? 0 : maxResultsInWindowDeque.front().first;
+        int maxResult = maxResultOfSourceCell + nums[idx];
 
-            kWindowMaxScoresSet.insert({-maxCrrScore, i});
-            kWindowMaxScoresQue.push({-maxCrrScore, i});
-
-            pair<int, int> firstQueScore = kWindowMaxScoresQue.front();
-            kWindowMaxScoresSet.erase(firstQueScore);
-            kWindowMaxScoresQue.pop();
-        }
-
-        return lastCrrScore;
+        return maxResult;
     }
 
-    list<pair<int, int> > convertToList(set<pair<int, int> >& mSet) {
-        list<pair<int, int> > mList;
-        for (auto& p: mSet) {
-            mList.push_back(p);
-        }
-        return mList;
-    }
+    void storeResult(int result, int idx) {
+        // remove the oldest results from front to account for window advancing
+        popOldResults(idx);
 
-    // convert que to list
-    list<pair<int, int> > convertToList(queue<pair<int, int> >& mQue) {
-        list<pair<int, int> > mList;
-
-        while (!mQue.empty()) {
-            mList.push_back(mQue.front());
-            mQue.pop();
+        // remove all smaller results from back
+        while (!maxResultsInWindowDeque.empty() && (maxResultsInWindowDeque.back().first <= result)) {
+            maxResultsInWindowDeque.pop_back();
         }
 
-        return mList;
-    }
-
-    bool customAssert(set<pair<int, int>>& mSet1, set<pair<int, int>>& mSet2) {
-        if (mSet1.size() != mSet2.size()) {
-            return false;
-        }
-
-        list<pair<int, int> > mList1 = convertToList(mSet1);
-        list<pair<int, int> > mList2 = convertToList(mSet2);
-
-        return mList1.size() == mList2.size();
-    }
-
-    bool customAssert(queue<pair<int, int> >& mQue1, queue<pair<int, int> >& mQue2) {
-        if (mQue1.size() != mQue2.size()) {
-            return false;
-        }
-
-        list<pair<int, int> > mList1 = convertToList(mQue1);
-        list<pair<int, int> > mList2 = convertToList(mQue2);
-
-        return mList1.size() == mList2.size();
+        // store result
+        maxResultsInWindowDeque.push_back({result, idx});
+        maxResults[idx] = result;
     }
 
 public:
     friend class SolutionTest;
 
     int maxResult(vector<int>& nums, int k) {
-        pair<set<pair<int, int> >, queue<pair<int, int> > > firstKWindowRes = createKWindowMaxScoresSet(nums, k);
-        int maxEndScore = findMaxEndScore(nums, k, firstKWindowRes.first, firstKWindowRes.second);
-        return maxEndScore;
+        init(nums, k);
+        if (n <= 2) {
+            return maxResults[n - 1];
+        }
+
+        for (int i = 2; i < n; i++) {
+            int maxResult = calculateMaxResult(i);
+            storeResult(maxResult, i);
+        }
+
+        return maxResults[n - 1];
     }
 };
 
 class SolutionTest {
 public:
-    void testCreateKWindowMaxScoresSet() {
-        Solution soln = Solution();
-        vector<int> vecIn;
-        int kIn;
-        pair<set<pair<int, int> >, queue<pair<int, int> > > resComputed;
-        set<pair<int, int> > kWindowMaxScoresSetOutExpected;
-        set<pair<int, int> > kWindowMaxScoresSetOutComputed;
-        queue<pair<int, int> > kWindowMaxScoresQueOutExpected;
-        queue<pair<int, int> > kWindowMaxScoresQueOutComputed;
-
-        vecIn = {1, 2, 3, 4, 5};
-
-        kIn = 2;
-        kWindowMaxScoresSetOutExpected = {
-                {-3, 1},
-                {-1, 0}
-        };
-        kWindowMaxScoresQueOutExpected.push({-3, 1});
-        kWindowMaxScoresQueOutExpected.push({-1, 0});
-        resComputed = soln.createKWindowMaxScoresSet(vecIn, kIn);
-        kWindowMaxScoresSetOutComputed = resComputed.first;
-        kWindowMaxScoresQueOutComputed = resComputed.second;
-//        soln.showSet(kWindowMaxScoresSetOutComputed, "kWindowMaxScoresSetOutComputed");
-//        soln.showSet(kWindowMaxScoresSetOutExpected, "kWindowMaxScoresSetOutExpected");
-//        assert(kWindowMaxScoresSetOutExpected == kWindowMaxScoresSetOutComputed);
-        soln.customAssert(kWindowMaxScoresSetOutExpected, kWindowMaxScoresSetOutComputed);
-//        assert(kWindowMaxScoresQueOutExpected == kWindowMaxScoresQueOutComputed);
-        soln.customAssert(kWindowMaxScoresQueOutExpected, kWindowMaxScoresQueOutComputed);
-    }
-
     void testMaxResult() {
         Solution soln = Solution();
-        vector<int> vecIn;
+        vector <int> numsIn;
         int kIn;
         int maxResultOutExpected, maxResultOutComputed;
 
-        vecIn = {1, 2, 3, 4, 5};
-
-        kIn = 2;
-        maxResultOutExpected = 15;
-        maxResultOutComputed = soln.maxResult(vecIn, kIn);
-        assert(maxResultOutExpected == maxResultOutComputed);
-
-        vecIn = {1, -1, -2, 4, -7, 3};
-
+        numsIn = {1,-1,-2,4,-7,3};
         kIn = 2;
         maxResultOutExpected = 7;
-        maxResultOutComputed = soln.maxResult(vecIn, kIn);
+        maxResultOutComputed = soln.maxResult(numsIn, kIn);
         assert(maxResultOutExpected == maxResultOutComputed);
 
-        vecIn = {10, -5, -2, 4, 0, 3};
-
+        numsIn = {10,-5,-2,4,0,3};
         kIn = 3;
         maxResultOutExpected = 17;
-        maxResultOutComputed = soln.maxResult(vecIn, kIn);
+        maxResultOutComputed = soln.maxResult(numsIn, kIn);
         assert(maxResultOutExpected == maxResultOutComputed);
 
-        vecIn = {1, -5, -20, 4, -1, 3, -6, -3};
-
+        numsIn = {1,-5,-20,4,-1,3,-6,-3};
         kIn = 2;
         maxResultOutExpected = 0;
-        maxResultOutComputed = soln.maxResult(vecIn, kIn);
+        maxResultOutComputed = soln.maxResult(numsIn, kIn);
         assert(maxResultOutExpected == maxResultOutComputed);
 
-        vecIn = {122, -2920, 1798, 2421, -7678, -9915, 4320, -2000, -9548, 597, 8936, -9358, -6455, -7726, 2073, -6663,
+        numsIn = {122, -2920, 1798, 2421, -7678, -9915, 4320, -2000, -9548, 597, 8936, -9358, -6455, -7726, 2073, -6663,
                  1692, -6049, 7086, 6556, -3851, 2229, 4559, 5206, -7787, -9155, -3245, 9256, 3611, -824, 4315, 7473,
                  3114, 5157, 7587, 1557, 4669, 7989, -218, 3401, -3125, -2048, 5370, 1400, -5237, -7032, -8641, 4352,
                  1629, 2465, -8563, -9017, -1026, -4173, 5364, -4536, -5932, -72, 9829, -1258, -2851, 6419, -2574,
@@ -211,11 +144,16 @@ public:
                  -6082, 1335, 6908, 4676, -6180, 2706, -6643, -714, -7122, -2017, -3377, 2413, 4275, 6847, -9655, -1448,
                  -9924, -7361, -2400, -6232, 3949, 7406, 9737, 3761, -8771, 6060, 1845, 5717, -446, -5682, 6041, 461,
                  -2502, 4019, 9256, 3326, 9201, 8623, -2373, 1057, 3575, 6198, 4142, -9247, -754, 1245, 3762};
-
         kIn = 743;
-        maxResultOutExpected = 0;
-        maxResultOutComputed = soln.maxResult(vecIn, kIn);
-//        cout << maxResultOutComputed << endl;
+        maxResultOutExpected = 1082034;
+        maxResultOutComputed = soln.maxResult(numsIn, kIn);
+        assert(maxResultOutExpected == maxResultOutComputed);
+
+        numsIn = {-7622,4131,7439,-2974,-2663,-669,-4494,-9654,8200,-1423,1012,-5399,7978,5597,4156,1269,5752,6413,7845,6468,-2708,-2582,-2473,-1141,2225,4970,1907,-4156,1547,515,-6515,-7948,4723,7159,-208,-9331,2182,2163,4143,-6634,-1341,1365,-3940,1654,-7759,3755,-8914,-2074,-2196,-6471,-1181,-4348,-3286,-8133,-9962,-8414,-2065,-6902,-6140,-4236,2119,9175,6304,-2371,-1397,-6207,-2068,245,8186,-4801,-9801,523,-8516,-8535,-8921,986,-7736,917,3729,5376,-7781,-8096,112,-4801,-5053,-1975,-7434,6048,-2763,-4995,382,-623,3144,9282,9596,-1842,-4151,5382,-9234,-8628,-3262,7815,1822,-1832,7504,1671,9123,3556,-8591,852,-1532,2187,-7890,-9172,4549,8099,1991,-606,-3773,7563,-211,1231,7057,-8568,507,3548,4807,917,-4038,-5476,4656,7961,-3677,1615,-6729,1817,7709,1546,5243,5591,193,2407,3319,-3030,2917,2842,2099,-9836,-5377,-6854,-2993,8359,9604,-8675,9387,4908,8307,-7761,-1152,129,7618,3838,2014,1934,-6755,8865,8777,-4127,6342,2476,7002,-442,-7312,-7455,1127,9691,5387,-904,3385,-4165,-2821,9663,9008,-7629,7807,1162,-9872,1256,-15,-329,-6856,4234,-4821,-8776,-701,7620,4357,2676,-6928,-2424,-2139,-1929,5054,3382,6524,749,6176,3439,-1652,2584,5276,-5275,-1569,8177,-3427,-1345,-2169,-3,6504,-3242,-8556,7536,1434,3233,3053,5896,-9001,2737,-6662,215,-3347,-1947,-7900,-8663,-833,5085,-3647,-2711,5841,7269,6194,-7867,7909,9877,3742,-8832,926,-360,-4137,-9435,2956,-8219,-2530,-7418,3501,2796,7044,-9552,-2184,-6011,3288,-4472,-9205,-8032,4208,-567,1775,-2950,3776,8679,8054,-7973,-5165,-158,-6207,-1279,-3379,-8371,-3334,-3694,9768,236,3785,8764,6971,-1901,2226,-8868,4795,9763,-1264,6291,-1777,4207,1636,-2133,1922,1159,3944,3925,-8555,-9445,606,-6574,-2042,7775,8769,2326,507,-1297,-3290,-3861,-1184,-4833,2448,6610,-3060,5946,9316,-7709,2120,-3767,561,-7093,-6546,-1400,581,8453,-410,6437,-7742,5691,5045,-3203,-1628,-7025,-7812,3870,1714,4988,2669,-8119,9178,-4510,-9805,2817,8677,-2374,-8097,-3934,7536,678,2654,9718,-5570,4202,2485,8517,-7964,8320,9602,1243,-4880,3273,-3949,-2132,-2906,-4817,-3779,1192,6479,-6843,8689,-9091,2415,9336,6603,7811,5373,2126,6135,1650,8235,-3273,2209,2725,-5211,5254,-6306,2681,-8413,-4902,-5766,-3583,7177,2292,-9716,-4928,-8002,9766,7393,-1500,-9001,4343,9750,-2872,4323,7036,6822,6907,1311,-197,-2493,-9135,-2842,-5991,-6384,3828,7727,-5035,4234,-9708,-4310,-6079,-5965,4366,5877,5122,-7984,4728,7359,5274,2689,2809,8316,349,3575,-6106,-5183,-8083,650,6596,1388,-1468,-8118,8700,2356,-2605,3825,-9160,-9769,-8180,-2831,9219,-6564,-9246,8422,-7080,6669,-1054,-6123,-7619,3901,-2448,-9097,1491,9384,-5631,4214,6556,4227,4683,5204,-2284,-6135,7223,7373,-3671,2370,-330,-5697,-5705,-6295,-7016,-860,-242,3916,-9213,-5568,-7903,-2201,-2086,-2322,2155,2632,3514,-6590,5090,4030,3655,-3975,-3233,5346,-9600,-5673,-1994,-5253,9487,-6090,1125,360,4840,7555,-8382,-868,6031,1892,-1132,7361,-2765,-3232,-5446,8479,-6345,8451,4347,-6726,-9611,-5408,-4226,5767,-1359,980,-5113,-3656,1089,-8787,751,-9950,-1233,2591,-9051,2770,-9247,2135,1671,4562,-9181,760,7333,9463,4615,-8531,-5105,-8997,-8917,-2119,-1526,4130,-8116,428,-4960,-6746,5245,4239,-9682,0,-5445,6325,-2494,3707,1432,3017,9531,5131,-648,2502,9482,-2376,1924,-4323,-6922,-1940,4557,4870,-8280,-8624,-1225,9188,457,-4451,-1879,1024,5554,7911,1952,-9987,2431,-7259,-3090,3186,-7979,-2869,-3588,-2984,8502,4346,-9421,-3388,8248,-3371,3810,-3341,7716,-1575,94,-6752,456,-9641,7620,-745,-2204,8773,-1201,-678,7773,-3927,370,-4195,-4337,-916,1171,5888,7362,1832,2413,8683,-5835,-6350,-2826,-1521,-6651,814,-1456,-9420,-6943,806,259,3916,2341,7456,-2144,3793,-355,-892,3428,-5367,-8549,-3033,76,3779,8625,7060,-9700,178,-8565,8894,-5115,1948,1805,-1157,-5048,-7671,7980,3511,8914,-1335,5576,-6274,-6838,-9387,8114,-4318,-5824,6221,5733,2434,6108,-3183,3684,-5359,394,2567,7276,-9106,-7819,-3018,1582,2240,-787,3562,-3348,-6164,306,-5418,1610,4351,33,-4137,3675,-2894,-9504,-1617,2357,-228,-7390,-6662,8349,-2545,-3704,-7561,-7799,820,-9509,9179,4376,-3967,-423,8859,6822,-638,-9344,-33,-2974,-3726,9394,279,9057,-6554,673,-6914,-5019,-557,-632,-4556,6952,8327,7553,-4531,-3655,8271,9327,-938,7449,2112,-2435,13,-3327,7677,-8289,-6582,9206,-7955,-6015,-7678,4142,-9382,431,4325,-8026,-2229,4453,-2046,9986,-8213,5182,7148,-6869,-8932,-4907,-6791,4722,-7127,-3651,7287,4839,-9833,-1779,-9332,-4581,-531,-5502,-6159,9766,2536,224,6060,2436,-3659,-6798,8364,-4348,-6894,1324,-1198,1299,6779,-3810,-1042,-6795,-960,-1368,-5206,9661,-1318,293,9067,-5139,-1863,8589,-7638,9892,-7792,-5235,-3805,7060,-9665,-7770,-5565,5912,4384,-6081};
+        kIn = 690;
+        // printf("numsIn length=%d", numsIn.size());
+        maxResultOutExpected = 1892663;
+        maxResultOutComputed = soln.maxResult(numsIn, kIn);
         assert(maxResultOutExpected == maxResultOutComputed);
     }
 };
@@ -223,7 +161,6 @@ public:
 int main() {
     SolutionTest solnTest = SolutionTest();
 
-    solnTest.testCreateKWindowMaxScoresSet();
     solnTest.testMaxResult();
 
     return 0;
