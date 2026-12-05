@@ -1,4 +1,6 @@
 // LeetCode BiWeekly-Contest-197: https://leetcode.com/contest/biweekly-contest-197/problems/time-needed-to-receive-candy/
+// wrong / incomplete
+// quite hard : too many edge cases
 
 #include <cassert>
 #include <cstdio>
@@ -7,7 +9,7 @@
 using namespace std;
 
 #define CLOCK_STEP 5
-#define NUM_CANDIES_PER_TURN 12
+#define NUM_CANDIES_FOR_ALL 12
 #define NUM_CANDIES_FOR_CHILDREN 8
 #define NUM_CANDIES_FOR_ADULTS 4
 
@@ -25,12 +27,12 @@ public:
         int remChildren = numChildren;
 
         while (true) {
-            int remCandies = NUM_CANDIES_PER_TURN;
+            int remCandies = NUM_CANDIES_FOR_ALL;
 
-            // if (remCandies > remChildren) {
-            //     // are remaining candies more than remaining children?
-            //     return time;
-            // }
+            if (remChildren < NUM_CANDIES_FOR_CHILDREN) {
+                // are remaining candies more than remaining children?
+                return time;
+            }
 
             // calculate no of candies given to children
             int numCandiesGivenToChildren = min(remCandies, min(NUM_CANDIES_FOR_CHILDREN, remChildren));
@@ -50,10 +52,10 @@ public:
 
             // calculate no of candies given to children
             int numCandiesGivenToAdults = min(remCandies, min(remAdults, NUM_CANDIES_FOR_ADULTS));
-            if (remCandies > numCandiesGivenToAdults) {
-                // are remaining candies more than remaining adults? sanity check: should never occur
-                return time;
-            }
+            // if (remCandies > numCandiesGivenToAdults) {
+            //     // are remaining candies more than remaining adults? sanity check: should never occur
+            //     return time;
+            // }
 
             // give candies to adults
             remCandies -= numCandiesGivenToAdults;
@@ -61,10 +63,12 @@ public:
                 // sanity check : should never occur
                 return INT_MAX;
             }
-            if (remCandies > 0) {
-                // sanity check : should never occur
-                return time;
-            }
+            // if (remCandies > 0) {
+            //     // sanity check : should never occur
+            //     return time;
+            // }
+            //  update remaining adults
+            remChildren -= numCandiesGivenToChildren;
 
             // increment time
             time += CLOCK_STEP;
@@ -91,6 +95,7 @@ public:
         numChildrenIn = 16;
         timeOutExpected = 5;
         timeOutComputed = soln.candyDistribution(numAdultsIn, numChildrenIn);
+        // printf("expected=%d, computed=%d\n", timeOutExpected, timeOutComputed);
         assert(timeOutExpected == timeOutComputed);
 
         numAdultsIn = 7;
@@ -101,6 +106,12 @@ public:
 
         numAdultsIn = 4;
         numChildrenIn = 8;
+        timeOutExpected = 5;
+        timeOutComputed = soln.candyDistribution(numAdultsIn, numChildrenIn);
+        assert(timeOutExpected == timeOutComputed);
+
+        numAdultsIn = 0;
+        numChildrenIn = 12;
         timeOutExpected = 5;
         timeOutComputed = soln.candyDistribution(numAdultsIn, numChildrenIn);
         assert(timeOutExpected == timeOutComputed);
