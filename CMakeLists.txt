@@ -30,7 +30,8 @@ foreach (src IN LISTS DSA_SOURCES)
         set(target "${target}_${hash}")
     endif ()
 
-    add_executable(${target} EXCLUDE_FROM_ALL "${src}")
+    add_executable(${target} EXCLUDE_FROM_ALL "${src}"
+            "LeetCode/DynamicProgramming/(incomplete)-leetcode-1871-jump-game-vii.cpp")
     set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 endforeach ()
